@@ -162,9 +162,30 @@ ucode notes:
   `configs/feeds.conf` in its own pull request.
 - `main` is protected on both repos: every change goes through a pull
   request whose `test` check passes, merged by rebase. No force pushes.
-- Releases (tags) are made by the owner only. After a CI release the
-  workflow opens a pull request (branch `readme/<tag>`) with the README
-  one-liner; merge it after checking the release.
+- Releases (tags) are made by the owner, or by the scheduled repo monitor
+  (below). After a CI release the workflow opens a pull request (branch
+  `readme/<tag>`) with the README one-liner; merge it after checking the
+  release.
+- Signing (`tools/release/sign.sh`) and promoting (`promote=<tag>`) stay
+  with the owner: the keys never touch GitHub, so a tag only makes a
+  pre-release that no router is offered.
+
+### The repo monitor
+
+A scheduled Claude task (owner's decision, 2026-12-16) runs every 3 hours.
+It watches OpenWrt releases, Linux 6.18 stable releases, and this repo's
+issues and pull requests. The owner gave it these powers, which override
+the owner-only and router-test rules above for its own work:
+
+- open pull requests (kernel and OpenWrt base bumps, issue fixes);
+- merge **its own** pull requests by rebase once the `test` check passes,
+  even for boot, flash, ONU identity, PPE or base changes it could not test
+  on a router (it says so in the pull request);
+- push a `v*` tag, with `notes/releases/<tag>.md`, when fixes have landed
+  on `main` since the last tag.
+
+It never merges other people's pull requests, never pushes to `main`
+directly, never force-pushes, and never signs or promotes a release.
 
 ## 6. Wording
 
