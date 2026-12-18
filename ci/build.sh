@@ -639,6 +639,7 @@ CORTEX_UPDATE_JS=${CORTEX_UPDATE_JS:-$OPENWRT_DIR/feeds/cortex/packages/luci-app
 CORTEX_APP_MK=${CORTEX_APP_MK:-$OPENWRT_DIR/feeds/cortex/packages/luci-app-cortex/Makefile}
 check_cortex_depends() {
 	local dc=$TOP/configs/g2425g-test.diffconfig want deps p
+	grep -qx 'CONFIG_PACKAGE_luci-app-cortex=y' "$dc" || return 0
 	want=$(sed -n 's/^# luci-app-cortex depends:[[:space:]]*//p' "$dc")
 	[ -n "$want" ] || die "configs/g2425g-test.diffconfig: no '# luci-app-cortex depends:' line"
 	[ -f "$CORTEX_APP_MK" ] || die "no $CORTEX_APP_MK (cortex feed not checked out)"

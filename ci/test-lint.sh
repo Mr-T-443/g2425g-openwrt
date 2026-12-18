@@ -107,14 +107,16 @@ expect_fail "updater BOARD is not DEVICE" "BOARD 'other,board'"
 fresh; sed -i "s/What's new/Changes/" "$tmp/t/update.js"
 expect_fail "update.js notes heading drifted" "NOTES_HEADING '## Changes'"
 
-fresh; sed -i 's/ +luci-proto-wireguard//' "$tmp/t/app.mk"
-expect_fail "luci-app-cortex dropped the WireGuard dependency" 'LUCI_DEPENDS does not list +luci-proto-wireguard'
+if grep -qx 'CONFIG_PACKAGE_luci-app-cortex=y' "$TOP/configs/g2425g-test.diffconfig"; then
+	fresh; sed -i 's/ +luci-proto-wireguard//' "$tmp/t/app.mk"
+	expect_fail "luci-app-cortex dropped the WireGuard dependency" 'LUCI_DEPENDS does not list +luci-proto-wireguard'
 
-fresh; sed -i '/^CONFIG_PACKAGE_luci-proto-wireguard=y$/d' "$tmp/t/configs/g2425g-test.diffconfig"
-expect_fail "diffconfig dropped a package the UI needs" 'names luci-proto-wireguard for luci-app-cortex but does not select it'
+	fresh; sed -i '/^CONFIG_PACKAGE_luci-proto-wireguard=y$/d' "$tmp/t/configs/g2425g-test.diffconfig"
+	expect_fail "diffconfig dropped a package the UI needs" 'names luci-proto-wireguard for luci-app-cortex but does not select it'
 
-fresh; sed -i '/^# luci-app-cortex depends:/d' "$tmp/t/configs/g2425g-test.diffconfig"
-expect_fail "diffconfig lost the UI dependency line" "no '# luci-app-cortex depends:' line"
+	fresh; sed -i '/^# luci-app-cortex depends:/d' "$tmp/t/configs/g2425g-test.diffconfig"
+	expect_fail "diffconfig lost the UI dependency line" "no '# luci-app-cortex depends:' line"
+fi
 
 # SSH key exchange: the diffconfig selects every SSH_KEX symbol (the PQ
 # hybrids and the classical fallbacks)
