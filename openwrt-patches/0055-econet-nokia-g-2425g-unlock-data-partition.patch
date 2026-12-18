@@ -1,0 +1,28 @@
+From: Shuhaib <Mr-T-443@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 02:05:00 +0530
+Subject: [PATCH] econet: nokia g-2425g: make mtd14 "data" partition writable
+
+Remove the read-only flag from partition@6ec0000 ("data", 110 MiB raw /
+~96 MiB usable UBIFS) so OpenWrt can mount and use it as persistent storage
+at /data. All other stock and calibration partitions (bootloader, romfile,
+linux slot A, image_oflt, config, log, extfs, bosa, ri, riback) remain
+strictly read-only.
+
+---
+ .../linux/econet/dts/en7528_nokia_g-2425g.dts | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/target/linux/econet/dts/en7528_nokia_g-2425g.dts b/target/linux/econet/dts/en7528_nokia_g-2425g.dts
+index bb239ba439..0000000000 100644
+--- a/target/linux/econet/dts/en7528_nokia_g-2425g.dts
++++ b/target/linux/econet/dts/en7528_nokia_g-2425g.dts
+@@ -507,7 +507,6 @@
+ 		partition@6ec0000 {
+ 			label = "data";
+ 			reg = <0x6ec0000 0x6e00000>;
+-			read-only;
+ 		};
+ 
+ 		/*
+-- 
+2.47.0

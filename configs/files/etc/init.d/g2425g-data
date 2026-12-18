@@ -1,0 +1,53 @@
+#!/bin/sh /etc/rc.common
+# Attach the 110 MiB stock "data" UBI partition (mtd14) as ubi1 and mount
+# volume "datas" read-write at /data (~96 MiB usable UBIFS).
+# Only runs when the DT marks "data" writable; never formats or erases.
+
+START=95
+STOP=10
+
+mount_data() {
+	local mtd_num flags
+
+	mtd_num="$(awk -F: '/"data"$/ { gsub(/[^0-9]/, "", $1); print $1; exit }' /proc/mtd)"
+	[ -n "$mtd_num" ] || return 0
+
+	flags="$(cat "/sys/class/mtd/mtd${mtd_num}/flags" 2>/dev/null || echo 0x0)"
+	[ $((flags & 0x400)) -ne 0 ] || {
+		logger -t g2425g-data "mtd${mtd_num} (data) is read-only; skipping mount"
+		return 0
+	}
+
+	if [ ! -e /dev/ubi1 ]; then
+		ubiattach -m "$mtd_num" -d 1 >/dev/null 2>&1 || {
+			logger -t g2425g-data "ubiattach mtd${mtd_num} failed"
+			return 0
+		}
+	fi
+
+	grep -qs ' /data ' /proc/mounts && return 0
+
+	if ubinfo -d 1 -N datas >/dev/null 2>&1; then
+		mkdir -p /data
+		if mount -t ubifs -o rw,noatime ubi1:datas /data; then
+			logger -t g2425g-data "mounted ubi1:datas (rw,noatime) at /data"
+		else
+			logger -t g2425g-data "failed to mount ubi1:datas at /data"
+		fi
+	else
+		logger -t g2425g-data "ubi1 attached, but volume 'datas' not found"
+	fi
+}
+
+start() {
+	mount_data
+}
+
+stop() {
+	if grep -qs ' /data ' /proc/mounts; then
+		umount /data 2>/dev/null || umount -l /data 2>/dev/null || true
+	fi
+	if [ -e /dev/ubi1 ]; then
+		ubidetach -d 1 2>/dev/null || true
+	fi
+}
